@@ -1,11 +1,15 @@
 import { parse } from "semver";
 import { LOCAL_PROXY_PACKAGE, normalizeLocalProxyUrl } from "@workbench/stores/use-config-store";
 
-/** The proxy answers its root path with its own identity payload, which doubles as a reachability check. */
+/**
+ * The proxy answers /__proxy_ping with its own identity payload, which doubles as a
+ * reachability check. The Worker deployment keeps "/" for the SPA, so the probe lives
+ * on a dedicated path instead of the proxy root.
+ */
 export async function testLocalProxy(proxyUrl: string, signal: AbortSignal) {
     const base = normalizeLocalProxyUrl(proxyUrl);
     if (!base) throw new Error("请先填写本地代理地址。");
-    const response = await fetch(`${base}/`, { cache: "no-store", signal }).catch((cause) => {
+    const response = await fetch(`${base}/__proxy_ping`, { cache: "no-store", signal }).catch((cause) => {
         signal.throwIfAborted();
         throw new Error("无法连接本地代理，请先运行上方命令，并确认代理地址正确后重试。", { cause });
     });
